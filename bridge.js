@@ -485,6 +485,22 @@
         }).observe(player, { attributes: true, attributeFilter: ['class'] });
     }
 
+    // Hộp thoại "Trình chặn quảng cáo vi phạm Điều khoản dịch vụ của YouTube" khóa video: gỡ nó rồi cho video chạy tiếp
+    function removeYouTubeEnforcement() {
+        if (!/(^|\.)youtube\.com$/.test(location.hostname)) return;
+        const msgs = document.querySelectorAll('ytd-enforcement-message-view-model');
+        if (!msgs.length) return;
+        msgs.forEach((msg) => {
+            const dlg = msg.closest('tp-yt-paper-dialog') || msg;
+            dlg.setAttribute('data-pb-hidden', '');
+            dlg.remove();
+        });
+        document.querySelectorAll('tp-yt-iron-overlay-backdrop').forEach((b) => b.remove());
+        document.documentElement.setAttribute('data-pb-unlock', '');
+        const video = document.querySelector('video.html5-main-video');
+        if (video && video.paused) video.play().catch(() => { });
+    }
+
     function scanAndCleanPage() {
         // Chưa đọc xong cấu hình thì chưa biết trang có được bảo vệ không: không tự bấm hay tua video ở trang tin cậy.
         // Đọc xong sẽ quét lại (syncProtectionState)
@@ -492,6 +508,8 @@
 
         // Bộ lọc vừa áp dụng (kể cả phần tử người dùng tự ẩn) có thể đã ẩn một <dialog> đang mở
         closeHiddenModals();
+
+        removeYouTubeEnforcement();
 
         // Tự động bấm nút Bỏ qua quảng cáo video nếu có
         document.querySelectorAll(SKIP_AD_SELECTOR).forEach((btn) => {

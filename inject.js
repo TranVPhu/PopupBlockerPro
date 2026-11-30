@@ -28,6 +28,56 @@
     // Biến quản lý số lượng popup mở trong cùng một cử chỉ click (chống Popup Flooding) - dùng chung cho mọi frame
     let lastPopupTimestamp = 0;
 
+    // YouTube phát hiện trình chặn quảng cáo qua việc quảng cáo không được tải rồi bắt gỡ tiện ích.
+    // Cách êm nhất: bỏ thông tin quảng cáo khỏi dữ liệu trình phát trước khi YouTube đọc, nên trình phát không có gì để tải/đợi
+    if (/(^|\.)youtube\.com$/.test(location.hostname)) {
+        const AD_KEYS = ['adPlacements', 'playerAds', 'adSlots'];
+        const pruneAds = (obj) => {
+            try {
+                if (!isSiteProtected || !obj || typeof obj !== 'object') return obj;
+                const target = obj.playerResponse && typeof obj.playerResponse === 'object' ? obj.playerResponse : obj;
+                if (!('videoDetails' in target) && !('streamingData' in target) && !('playabilityStatus' in target)) return obj;
+                AD_KEYS.forEach((k) => { if (k in target) delete target[k]; });
+            } catch (_) { }
+            return obj;
+        };
+
+        const nativeParse = JSON.parse;
+        JSON.parse = new Proxy(nativeParse, {
+            apply(fn, thisArg, args) { return pruneAds(Reflect.apply(fn, thisArg, args)); }
+        });
+
+        // Dữ liệu nhúng sẵn trong trang đầu tiên
+        let initialResponse;
+        try {
+            Object.defineProperty(window, 'ytInitialPlayerResponse', {
+                configurable: true,
+                get() { return initialResponse; },
+                set(v) { initialResponse = pruneAds(v); }
+            });
+        } catch (_) { }
+
+        const nativeFetch = window.fetch;
+        window.fetch = new Proxy(nativeFetch, {
+            apply(fn, thisArg, args) {
+                const promise = Reflect.apply(fn, thisArg, args);
+                try {
+                    const req = args[0];
+                    const url = typeof req === 'string' ? req : (req && req.url) || '';
+                    if (!isSiteProtected || !/\/youtubei\/v1\/(player|next|reel\/reel_item_watch)/.test(url)) return promise;
+                    return promise.then((res) => res.clone().text().then((text) => {
+                        let data;
+                        try { data = nativeParse(text); } catch (_) { return res; }
+                        pruneAds(data);
+                        return new Response(JSON.stringify(data), { status: res.status, statusText: res.statusText, headers: res.headers });
+                    }, () => res), (e) => { throw e; });
+                } catch (_) {
+                    return promise;
+                }
+            }
+        });
+    }
+
     // 1. Ghi đè & Kiểm soát window.open thông minh (Học hỏi từ uBlock Origin)
     // Bọc bằng Proxy để Function.prototype.toString vẫn trả về "[native code]", trang khó nhận biết extension
     function createGuardedOpen(targetWin, nativeOpen) {
