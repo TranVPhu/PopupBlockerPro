@@ -1,5 +1,6 @@
 // Hằng số dùng chung cho background.js (importScripts), bridge.js (content script) và popup.js
-const PB_DEFAULT_WHITELIST = ['google.com', 'youtube.com', 'facebook.com', 'github.com'];
+// youtube.com không nằm ở đây: trang tin cậy thì extension không chặn gì, kể cả quảng cáo video của YouTube
+const PB_DEFAULT_WHITELIST = ['google.com', 'facebook.com', 'github.com'];
 const PB_TEMP_ALLOW_MINUTES = 30;
 
 // Dùng cho các lỗi đáng chú ý (rule mạng, lưu trữ...), để không thất bại trong im lặng

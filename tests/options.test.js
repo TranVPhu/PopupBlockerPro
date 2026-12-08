@@ -24,7 +24,7 @@ runTest(async () => {
 
     check('manifest declares the options page', await sw.evaluate(() => chrome.runtime.getManifest().options_ui.page === 'options.html'));
     await open();
-    check('default trusted sites are listed', (await rows('#trustedList')).join() === 'google.com,youtube.com,facebook.com,github.com', (await rows('#trustedList')).join());
+    check('default trusted sites are listed', (await rows('#trustedList')).join() === 'google.com,facebook.com,github.com', (await rows('#trustedList')).join());
 
     // Thêm: dán cả địa chỉ đầy đủ vẫn ra tên miền
     await page.fill('#trustedInput', 'https://www.Example.com/path?x=1');

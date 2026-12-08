@@ -89,11 +89,18 @@ function syncBadgeMode(enabled) {
 // Service worker có thể bị đánh thức bởi một sự kiện -> mọi xử lý phải chờ nạp xong trạng thái,
 // nếu không blockedCount = 0 sẽ ghi đè lên tổng số thật trong storage.
 const ready = (async () => {
-    const res = await chrome.storage.local.get(['enabled', 'blockedCount', 'whitelist', 'tempAllow', 'dnrLastSeen']);
+    const res = await chrome.storage.local.get(['enabled', 'blockedCount', 'whitelist', 'tempAllow', 'dnrLastSeen', 'youtubeUnlisted']);
     if (res.enabled !== undefined) isEnabled = res.enabled;
     if (res.blockedCount !== undefined) blockedCount = res.blockedCount;
     if (res.whitelist !== undefined) whitelist = res.whitelist;
-    else await chrome.storage.local.set({ whitelist });
+    // Bản cũ đặt sẵn youtube.com vào whitelist nên quảng cáo YouTube không bị chặn. Gỡ ra một lần;
+    // người dùng thêm lại sau đó thì giữ nguyên
+    if (!res.youtubeUnlisted) {
+        whitelist = whitelist.filter(domain => domain !== 'youtube.com');
+        await chrome.storage.local.set({ whitelist, youtubeUnlisted: true });
+    } else if (res.whitelist === undefined) {
+        await chrome.storage.local.set({ whitelist });
+    }
     if (res.tempAllow !== undefined) tempAllow = res.tempAllow;
     if (res.dnrLastSeen !== undefined) dnrLastSeen = res.dnrLastSeen;
 
